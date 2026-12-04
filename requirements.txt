@@ -1,0 +1,33 @@
+# 从源码运行所需的 Python 依赖（不是打包版的依赖来源）
+#
+# - 打包版 app\dist\SnipasteClone 已自带全部依赖与 Qt 运行时，双击即用，不需要装任何东西。
+# - 本文件供「克隆源码 + 用系统 Python 跑 app\main.py」这一场景使用。
+# - 版本号取自本机实测（Python 3.12.10 / Windows），按实测值锁定，避免"能跑但换台机器不行"。
+# - PySide6 必须与 app\vendor\PySide6 保持一致：vendor 的 dist-info 标注 6.12.0。
+#   注意：本机系统 site-packages 当前装的是 6.11.2，与 vendor 的 6.12.0 并非同一版本。
+#   两版混用会在 import 阶段直接崩（Qt6Core / shiboken6 ABI 不匹配），
+#   不要随意升级或降级，也不要把两套 PySide6 同时塞进 sys.path。
+
+# 图形界面（版本与 app\vendor\PySide6 一致，不要随意升级）
+PySide6==6.12.0
+
+# OCR（本地推理，首次翻译时加载模型，约 5 秒）
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.29.0
+
+# 图像处理
+numpy==2.5.2
+Pillow==12.3.0
+# 可选：只有 app\vendor\screen_translator\region_source.py 的模板匹配用到 cv2。
+# 删掉它的影响：按模板定位屏幕区域的功能失效，截图的其它路径不受影响。
+opencv-python==5.0.0.93
+
+# 网络
+requests==2.34.2
+
+# screen_translator 的间接依赖
+psutil==7.2.2
+shapely==2.1.2
+pyclipper==1.4.0
+cryptography==50.0.0
+PyYAML==6.0.3
