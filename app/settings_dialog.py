@@ -1,10 +1,9 @@
-"""Snipaste 风格首选项：9 个主标签、其中 5 个带二级子页（共 15 个子页）。
+"""浮帧 PinFrame 首选项：9 个主标签、其中 5 个带二级子页（共 15 个子页）。
 
 为什么要这么排
 --------------
-Snipaste 把「界面 / 截屏 / 贴图 / 输出 / 控制」这些配置量大的页再切成二级页
-（原程序的 ``tab_snip_behavior`` / ``tab_paste_transform`` …），主标签只留
-9 个短词，扫视成本低。这里照抄这个结构：外层 :class:`QTabWidget` 装 9 个主标签，
+把「界面 / 截屏 / 贴图 / 输出 / 控制」这些配置量大的页再切成二级页，主标签只留
+9 个短词，扫视成本低：外层 :class:`QTabWidget` 装 9 个主标签，
 其中 5 个在主标签里再放一个 :class:`QTabWidget` 作二级页。
 
 * 主标签：常规 / 界面 / 截屏 / 贴图 / 输出 / 控制 / 标注 / 翻译 / 关于
@@ -47,7 +46,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox,
 import ui_theme as T
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-FALLBACK_VERSION = "0.1.0"
+FALLBACK_VERSION = "0.2.0"
 
 #: 左侧字段名列宽（右对齐），右侧控件一律从同一列起步 —— 这是「对齐感」的来源
 LABEL_W = 110
@@ -127,7 +126,7 @@ def _detect_version() -> str:
 
 
 def config_directory() -> str:
-    """``%APPDATA%\\SnipasteClone``（拿不到 APPDATA 就退回用户目录）。"""
+    """``%APPDATA%\\PinFrame``（拿不到 APPDATA 就退回用户目录）。"""
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, cfg.APP_DIR_NAME)
 
@@ -142,7 +141,7 @@ def default_save_dir() -> str:
     pictures = os.path.join(home, "Pictures")
     if not os.path.isdir(pictures):
         pictures = home
-    return os.path.join(pictures, "Snipaste")
+    return os.path.join(pictures, "PinFrame")
 
 
 # -------------------------------------------------------------------- 类型收敛
@@ -363,7 +362,7 @@ class SettingsDialog(QDialog):
         "zoom_at_cursor": True,
         "paster_opacity": 100,
         # ---------- 输出（6）----------
-        "save_dir": r"D:\截图",
+        "save_dir": "",
         "filename_pattern": "截图_%Y-%m-%d_%H-%M-%S.png",
         "image_format": "png",
         "jpeg_quality": 92,
@@ -581,7 +580,7 @@ class SettingsDialog(QDialog):
         return wrap
 
     def _info_button(self, parent: QWidget, tip: str) -> QToolButton:
-        """圆圈里一个 i：Snipaste 用来说明「这个选项有什么副作用」。"""
+        """圆圈里一个 i：用来说明「这个选项有什么副作用」。"""
         button = QToolButton(parent)
         button.setObjectName("infoButton")
         button.setText("i")
@@ -685,7 +684,7 @@ class SettingsDialog(QDialog):
 
     @staticmethod
     def _sub_tabs(parent: QWidget) -> QTabWidget:
-        """主标签里的二级 ``QTabWidget``（Snipaste 的 ``tab_snip_behavior`` 结构）。
+        """主标签里的二级 ``QTabWidget``。
 
         **不开** ``documentMode``：它会让标签栏用调色板的 Base 色自绘一条浅色底，
         在深色主题里就是一条白杠（实测过）。外观全部交给 ui_theme 的 QSS。
@@ -1147,7 +1146,7 @@ class SettingsDialog(QDialog):
 
         group, col = self._group(page, "API")
         col.addWidget(self._field(
-            page, "API 地址", self._line(page, "api_base", "http://127.0.0.1:3065/v1"),
+            page, "API 地址", self._line(page, "api_base", "https://api.example.com/v1"),
             grow=True))
         col.addWidget(self._field(
             page, "模型名", self._line(page, "api_model", "deepseek-v4.1-flash"),
@@ -1176,7 +1175,7 @@ class SettingsDialog(QDialog):
 
         titles = QVBoxLayout()
         titles.setSpacing(3)
-        name = QLabel("截图贴图", page)
+        name = QLabel("浮帧 PinFrame", page)
         name.setFont(T.ui_font(16, True))
         version = QLabel("版本 " + self.version, page)
         version.setObjectName("hint")
@@ -1227,8 +1226,7 @@ class SettingsDialog(QDialog):
 
         box.addSpacing(4)
         copyright_row = QLabel(
-            "© 2026 截图贴图  ·  基于 PySide6（LGPLv3）与 Python（PSF）构建"
-            "  ·  界面参考 Snipaste", page)
+            "© 2026 浮帧 PinFrame  ·  基于 PySide6（LGPLv3）与 Python（PSF）构建", page)
         copyright_row.setObjectName("hint")
         copyright_row.setFont(T.ui_font(11))
         copyright_row.setWordWrap(True)
@@ -1424,7 +1422,7 @@ class SettingsDialog(QDialog):
             "· <b>贴图</b>：贴图热键、双击关闭、虚拟桌面、不透明度与阴影。<br>"
             "· <b>输出</b>：复制格式、保存目录、文件名模板、JPEG 质量。<br>"
             "· <b>控制</b>：当前全局热键状态、鼠标操作、程序内快捷键（只读）。<br>"
-            "· <b>标注</b> / <b>翻译</b>：本程序相对原版的增强项。<br><br>"
+            "· <b>标注</b> / <b>翻译</b>：内置图片标注与选区 OCR 翻译设置。<br><br>"
             "改完点「确定」立刻生效；「恢复默认」只改这个窗口里的值，按「取消」就不写盘。")
 
     def _show_licenses(self) -> None:

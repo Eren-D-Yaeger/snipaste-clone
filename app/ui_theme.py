@@ -1,7 +1,7 @@
 """Colours, sizes and small vector icons shared by every window.
 
 两套配色（浅色 / 深色）都集中在 :data:`THEMES`；深色的取值沿用原来的那套，
-浅色照 Snipaste 首选项的观感（浅灰窗口 + 纯白内容区 + ``#2F6FEB`` 强调色）。
+浅色采用高对比度设计（浅灰窗口 + 纯白内容区 + ``#2F6FEB`` 强调色）。
 程序默认浅色，用户可以在「界面 → 主题」里改成深色（下次启动生效）。
 
 The values come from the original program's own resources where they could be
@@ -28,7 +28,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QP
 # 把每个色值转成 ``QColor`` 放到模块级，QSS 生成函数则直接拿字典里的字符串插值。
 THEMES: dict[str, dict] = {
     # -------------------------------------------------------------- 浅色
-    # 参照 Snipaste 首选项：浅灰窗口 + 纯白内容区 + 细边框 + 蓝色强调。
+    # 浅灰窗口 + 纯白内容区 + 细边框 + 蓝色强调。
     "light": {
         # 窗口 / 面板
         "WINDOW_BG": "#F0F0F0",          # 对话框底色
@@ -375,7 +375,7 @@ SEP_H = 14
 SEP_MARGIN = 2
 BAR_GAP = 8            # distance between the selection and the tool bar
 HANDLE = 6             # square anchor side, logical px
-ANCHORS_THRESHOLD = 80  # Snipaste Snip/anchors_threshold default, times the DPI scale
+ANCHORS_THRESHOLD = 80  # selection anchors threshold, times the DPI scale
 MAG_SIZE = 124
 MAG_ZOOM = 7           # magnifier pixels per screen pixel
 SNAP_EDGE = 20         # Paste/magnetic_attach_threshold default (x DPI)

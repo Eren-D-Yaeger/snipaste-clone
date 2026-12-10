@@ -4,7 +4,7 @@ rem cannot write to %APPDATA% (Medium label) -> no log, no config.json, no pins/
 rem Run this script after every rebuild to raise the exe integrity label to Medium.
 rem Idempotent: safe to run repeatedly. Missing exe is not an error (exit 0).
 setlocal
-set "EXE=%~dp0dist\SnipasteClone\SnipasteClone.exe"
+set "EXE=%~dp0dist\PinFrame\PinFrame.exe"
 if not exist "%EXE%" goto :eof
 echo [fix-integrity] target: %EXE%
 icacls "%EXE%" /setintegritylevel Medium

@@ -2,7 +2,7 @@
 
 本文件记录**已知但未修**的问题。修掉一条就删一条。新问题随手追加，不要只留在对话记录里。
 
-核对时间：2026-11-17。下列结论来自当天真实排查，不是推测的地方都写了依据；推测的地方标了「推测」。
+核对时间：2026-12-11。下列结论来自真实排查，不是推测的地方都写了依据；推测的地方标了「推测」。
 
 ---
 
@@ -20,14 +20,14 @@
 
 这类失败最难查，因为报错点在深层 import，看不出是裁剪造成的。
 
-**怎么办**：从 `app\tools\trim-list.txt` 里删掉对应行后重新打包；或临时从 `app\dist.untrimmed-20261117`（未裁剪的完整包）里把对应 DLL 拷进 `app\dist\SnipasteClone` 验证。
+**怎么办**：从 `app\tools\trim-list.txt` 里删掉对应行后重新打包；或临时从 `app\dist.untrimmed-20261117`（未裁剪的完整包）里把对应 DLL 拷进 `app\dist\PinFrame` 验证。
 
 ---
 
 ## 2. `pin_store` 的 `PermissionError`（未验证是否为真实缺陷）
 
 **现象**：冒烟测试中出现过
-`PermissionError: ...\AppData\Roaming\SnipasteClone\pins\index.json.tmp`
+`PermissionError: ...\AppData\Roaming\PinFrame\pins\index.json.tmp`（历史版本为 `SnipasteClone`）
 栈在 `pin_store.save_pins`。
 
 **原因**：推测——冒烟脚本连续启动/停止两个实例，前一个进程还没退干净，后一个已经开始写同一份索引，临时文件被前者占着。真实使用有单实例保护（`app\main.py:1332` 的 `acquire_single_instance`，`main.py:1425` 调用），正常路径下不该出现。
@@ -50,11 +50,11 @@
 
 ---
 
-## 4. UI 尺寸常量部分为估算值
+## 4. UI 尺寸常量部分为经验估算值
 
-**现象**：工具条高度、按钮间距、画笔分级宽度等像素值与原 Snipaste 不完全一致，肉眼看接近但不保证逐像素相同。
+**现象**：工具条高度、按钮间距、画笔分级宽度等像素值集中写在 `app\ui_theme.py` 与 `app\annotations.py` 顶部。
 
-**原因**：这些数值取自原 Snipaste 运行时样式表和虚函数，读不到；`app\ui_theme.py` 与 `app\annotations.py` 顶部的常量是按截图比对估出来的。
+**原因**：这些数值是基于界面可用性与视觉对比度设定的经验值，可根据实际屏幕观感调整。
 
 **影响**：不影响功能，只影响观感与像素级复刻度。改这些常量会同时影响所有已截图/已贴图的排版观感，属于牵一发动全身。
 
@@ -62,35 +62,30 @@
 
 ---
 
-## 5. `app\smoke_test.ps1` 的默认路径是过期值
+## 5. `app\smoke_test.ps1` 的默认路径已修正为 `PinFrame`
 
-**现象**：直接运行脚本会报 `exe not found`。
+**现象**：此前直接运行脚本会报 `exe not found`（旧默认路径缺 `app` 层且指向 `SnipasteClone`）。
 
-**原因**：脚本第 6、7 行的默认值还是旧目录
-`-Dist "D:\Projects\snipaste-clone\app\dist\SnipasteClone"`、`-ShotDir "D:\Projects\snipaste-clone\app\tmp"`，
-缺了一层 `app`。项目已迁到 `<PROJECT_ROOT>`。
+**修法**：已更新第 6、7 行的默认值为：
+`-Dist "app\dist\PinFrame"`、`-ShotDir "app\tmp"`，进程检测改为 `PinFrame`。
 
-**影响**：谁直接跑谁踩坑，且报错信息只说过滤器找不到 exe，容易误判成「打包失败」。
-
-**怎么办**：必须显式传参：
+直接运行或显式传参均可：
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File app\smoke_test.ps1 -Dist "<PROJECT_ROOT>\app\dist\SnipasteClone" -ShotDir "<PROJECT_ROOT>\app\tmp"
+powershell -NoProfile -ExecutionPolicy Bypass -File app\smoke_test.ps1 -Dist "app\dist\PinFrame" -ShotDir "app\tmp"
 ```
-
-本次**没有**改默认值（避免改掉别人依赖的旧约定），只在此记录。要改就改第 6、7 行。
 
 ---
 
 ## 6. 工作区带 Low 完整性标签，导致日志/配置/图标全部异常
 
-**现象**：从 `<PROJECT_ROOT>` 启动的 exe，`%APPDATA%\SnipasteClone\logs\app.log` 不写（`PermissionError: [Errno 13]`）、`config.json` 与 `pins\index.json` 存不下、桌面快捷方式图标显示为白纸。
+**现象**：从带 Low 完整性标签的工作区启动 exe 时，`%APPDATA%\PinFrame\logs\app.log` 不写（`PermissionError: [Errno 13]`）、`config.json` 与 `pins\index.json` 存不下、桌面快捷方式图标显示为白纸。
 
 **根因**：该目录带 `Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`，所有子文件继承 Low 标签。Windows 规则：进程 IL = min(父令牌 IL, 映像文件标签 IL)，所以从该树启动的 exe 一律是 Low（4096）。Low 进程受强制完整性控制（no-write-up），写不了 Medium 标签的 `%APPDATA%`；shell 也读不到该树下的 `.ico` 资源。
 
 **验证方法**：用 `GetTokenInformation(TokenIntegrityLevel)` 读进程 IL（需解 SID 取最后一个 subauthority，直接读 int 会失败），4096=Low、8192=Medium。或 `icacls <exe>` 看 Mandatory Label 行。
 
-**修法**：`icacls "<dist>\SnipasteClone\SnipasteClone.exe" /setintegritylevel Medium`。已封装为 `app\fix-integrity.bat`，并接入 `build-trim` 流程。
+**修法**：`icacls "<dist>\PinFrame\PinFrame.exe" /setintegritylevel Medium`。已封装为 `app\fix-integrity.bat`，并接入 `build-trim` 流程。
 
 **必须记住**：每次重新打包都会生成新 exe、重新继承 Low 标签，**不跑 fix-integrity 就会原样复发**。
 

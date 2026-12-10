@@ -1,4 +1,4 @@
-"""配置持久化：``%APPDATA%\\SnipasteClone\\config.json``，纯标准库实现。
+"""配置持久化：``%APPDATA%\\PinFrame\\config.json``，纯标准库实现。
 
 为什么要单独一个模块
 -------------------
@@ -32,18 +32,21 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 
 log = logging.getLogger(__name__)
 
 #: 配置目录名（在 %APPDATA% 下面）
-APP_DIR_NAME = "SnipasteClone"
+APP_DIR_NAME = "PinFrame"
+#: 历史配置目录名（用于一次性向后兼容迁移，绝不删除旧目录）
+LEGACY_APP_DIR_NAME = "SnipasteClone"
 #: 配置文件名
 CONFIG_NAME = "config.json"
 
 #: 程序版本号（唯一来源，别处应从这里读或与它保持一致）。
-#: settings_dialog 会用正则扫这一行来显示版本；它读不到时退回 "0.1.0"，
+#: settings_dialog 会用正则扫这一行来显示版本；它读不到时退回 "0.2.0"，
 #: 所以这里先跟它保持一致，正式发版时只改这一处。
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 #: 全部默认值。**新增配置项必须加在这里**，load() 会用它补齐老配置文件。
 #: 顺序按设置页的分区排（常规 → 界面 → 截屏 → 贴图 → 输出 → 控制 → 标注 → 翻译），
@@ -85,8 +88,8 @@ DEFAULTS: dict = {
     "paster_opacity": 100,                            # 20-100
 
     # === 输出 ===
-    # 默认存 D 盘：未签名 exe 写 C 盘常被杀软拦截（写了 exit 0 但没文件）。
-    "save_dir": r"D:\截图",
+    # 默认留空：未配置时自动退回用户「图片\PinFrame」目录。
+    "save_dir": "",
     "filename_pattern": "截图_%Y-%m-%d_%H-%M-%S.png",
     "image_format": "png",                            # png | jpg
     "jpeg_quality": 92,                               # 1-100
@@ -156,9 +159,54 @@ RANGES: dict = {
 
 # --------------------------------------------------------------------- paths
 def config_dir() -> str:
-    """配置目录：``%APPDATA%\\SnipasteClone``（取不到 APPDATA 就退回用户目录）。"""
+    """配置目录：``%APPDATA%\\PinFrame``（取不到 APPDATA 就退回用户目录）。"""
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, APP_DIR_NAME)
+
+
+def _copy_missing_tree(src_dir: str, dst_dir: str) -> None:
+    """将 ``src_dir`` 下目标不存在的文件复制到 ``dst_dir``，绝不覆盖已有文件，不删源目录。"""
+    for root, _dirs, files in os.walk(src_dir):
+        rel = os.path.relpath(root, src_dir)
+        target_root = dst_dir if rel == "." else os.path.join(dst_dir, rel)
+        os.makedirs(target_root, exist_ok=True)
+        for name in files:
+            src_file = os.path.join(root, name)
+            dst_file = os.path.join(target_root, name)
+            if not os.path.exists(dst_file):
+                shutil.copy2(src_file, dst_file)
+
+
+def migrate_legacy_appdata() -> None:
+    """一次性安全迁移旧版 ``SnipasteClone`` 数据到 ``PinFrame``（不覆盖、不删旧目录）。"""
+    try:
+        roaming_base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        legacy_roaming = os.path.join(roaming_base, LEGACY_APP_DIR_NAME)
+        new_roaming = config_dir()
+
+        legacy_cfg = os.path.join(legacy_roaming, CONFIG_NAME)
+        new_cfg = os.path.join(new_roaming, CONFIG_NAME)
+        if not os.path.exists(new_cfg) and os.path.isfile(legacy_cfg):
+            os.makedirs(new_roaming, exist_ok=True)
+            shutil.copy2(legacy_cfg, new_cfg)
+            log.info("已迁移旧配置：%s -> %s", legacy_cfg, new_cfg)
+
+        legacy_pins = os.path.join(legacy_roaming, "pins")
+        new_pins = os.path.join(new_roaming, "pins")
+        if os.path.isdir(legacy_pins) and not os.path.exists(new_pins):
+            _copy_missing_tree(legacy_pins, new_pins)
+            log.info("已迁移旧贴图目录：%s -> %s", legacy_pins, new_pins)
+
+        local_base = os.environ.get("LOCALAPPDATA") or roaming_base
+        legacy_ico = os.path.join(local_base, LEGACY_APP_DIR_NAME, "icon-e.ico")
+        new_ico_dir = os.path.join(local_base, APP_DIR_NAME)
+        new_ico = os.path.join(new_ico_dir, "icon-e.ico")
+        if not os.path.exists(new_ico) and os.path.isfile(legacy_ico):
+            os.makedirs(new_ico_dir, exist_ok=True)
+            shutil.copy2(legacy_ico, new_ico)
+            log.info("已迁移托盘/快捷方式图标：%s -> %s", legacy_ico, new_ico)
+    except OSError:
+        log.warning("迁移旧版 SnipasteClone 数据失败（忽略，不影响启动）", exc_info=True)
 
 
 def config_path() -> str:
@@ -252,6 +300,7 @@ def save(values: dict) -> None:
     **不做校验**：``save()`` 是"照单落盘"，校验统一放在读盘的 ``_merge()`` 里。
     这样写坏的值不会当场报错炸掉调用方，下次 ``load()`` 会自动修回来。
     """
+    migrate_legacy_appdata()
     path = config_path()
     tmp = path + ".tmp"
     try:
@@ -279,6 +328,7 @@ def load() -> dict:
     * 缺新键：按 DEFAULTS 补齐（只在内存里补，下次 save 时才会落到文件）；
     * 值非法：枚举退回默认值、数值 clamp 到 ``RANGES`` 区间。
     """
+    migrate_legacy_appdata()
     path = config_path()
     if not os.path.exists(path):
         values = _defaults_copy()

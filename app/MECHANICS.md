@@ -1,7 +1,6 @@
 # 核心机制（读自原始程序）
 
-对象：`D:\app\Snipaste-2.7（64bit）\Snipaste.exe.orig`（7,008,768 字节，
-SHA-256 `29aac14e…b19b33a`）。程序是 Qt 6 + MSVC 构建，符号已剥离。
+对象：原版 64 位参考二进制文件（SHA-256 `29aac14e…b19b33a`）。程序是 Qt 6 + MSVC 构建，符号已剥离。
 Ghidra 在这台机器上无法打开该文件，所以函数体由 Craft Anything 自带的
 反编译器读取；地址与字符串都是文件中的实际位置。
 

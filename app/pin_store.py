@@ -1,4 +1,4 @@
-"""贴图持久化：``%APPDATA%\\SnipasteClone\\pins\\`` 下的 index.json + 每张图一个 png。
+"""贴图持久化：``%APPDATA%\\PinFrame\\pins\\`` 下的 index.json + 每张图一个 png。
 
 设计要点
 --------

@@ -1,16 +1,16 @@
 @echo off
 rem ==========================================================================
-rem  SnipasteClone portable (onedir) build script - PyInstaller
+rem  PinFrame portable (onedir) build script - PyInstaller
 rem  Usage: double-click, or run "build.bat" in the project root.
-rem  Output: dist\SnipasteClone\SnipasteClone.exe
+rem  Output: dist\PinFrame\PinFrame.exe
 rem  NOTE: ASCII only on purpose - cmd.exe parses .bat in the OEM codepage,
 rem        so non-ASCII text here breaks tokenizing on zh-CN Windows.
 rem ==========================================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-set "PY=<USER_HOME>\AppData\Local\Programs\Python\Python312\python.exe"
-set "NAME=SnipasteClone"
+set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+set "NAME=PinFrame"
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 rem Pin PYTHONPATH to vendor\ so that PyInstaller's PySide6 hook - which resolves

@@ -13,7 +13,7 @@
     -DryRun only measures. It deletes nothing and creates nothing.
 
 .PARAMETER Dist
-    Required. The dist folder to trim. Defaults to <script dir>\dist\SnipasteClone
+    Required. The dist folder to trim. Defaults to <script dir>\dist\PinFrame
     (that folder is produced by build.bat; it may not exist yet).
 
 .PARAMETER List
@@ -46,7 +46,7 @@ $BackupDirName = 'dist.bak-20261117-1732'
 $scriptRoot = $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($scriptRoot)) { $scriptRoot = (Get-Location).Path }
 
-if ([string]::IsNullOrWhiteSpace($Dist)) { $Dist = Join-Path $scriptRoot 'dist\SnipasteClone' }
+if ([string]::IsNullOrWhiteSpace($Dist)) { $Dist = Join-Path $scriptRoot 'dist\PinFrame' }
 if ([string]::IsNullOrWhiteSpace($List)) { $List = Join-Path $scriptRoot 'tools\trim-list.txt' }
 
 # ------------------------------------------------------------- safety gates --

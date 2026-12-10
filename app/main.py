@@ -1,4 +1,4 @@
-"""Snipaste-style screenshot tool: F1 to snip, annotate, copy/save/pin.
+"""浮帧 PinFrame desktop screenshot, pin, and translation tool: F1 to snip, annotate, copy/save/pin.
 
 Run with ``python main.py``; ``--screenshot out.png`` renders the panel and saves
 a picture of it (used by the build checks); ``--minimized`` starts straight into
@@ -66,7 +66,7 @@ PIN_KEYS = [("F3", 0), ("F3", MOD_CONTROL | MOD_ALT), ("F9", 0)]
 #: 开机自启在注册表里的位置（HKCU，写它不需要管理员权限）
 AUTOSTART_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 #: 注册表值名（任务管理器 "启动" 页显示的就是它）
-AUTOSTART_VALUE = "SnipasteClone"
+AUTOSTART_VALUE = "PinFrame"
 
 _MOD_BY_NAME = {"CTRL": MOD_CONTROL, "CONTROL": MOD_CONTROL,
                 "ALT": MOD_ALT, "SHIFT": MOD_SHIFT}
@@ -309,7 +309,7 @@ class Controller:
 
         self.menu = menu
         self.tray.setContextMenu(menu)
-        self.tray.setToolTip("截图贴图")
+        self.tray.setToolTip("浮帧 PinFrame")
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()
         self._refresh_tray()
@@ -386,7 +386,7 @@ class Controller:
             act.setText("显示全部隐藏贴图 (%d)" % count)
             act.setEnabled(count > 0)
         if self.tray is not None:
-            self.tray.setToolTip("截图贴图　·　%s 截图，%s 贴图"
+            self.tray.setToolTip("浮帧 PinFrame　·　%s 截图，%s 贴图"
                                  % (self.snip_label, self.pin_label))
         self._sync_autostart_action()
         self._sync_direction_actions()
@@ -434,7 +434,7 @@ class Controller:
         text = "翻译方向：%s" % self.direction_text(direction)
         self.home.set_status(text)
         if self.tray is not None:
-            self.tray.showMessage("截图贴图", text)
+            self.tray.showMessage("浮帧 PinFrame", text)
 
     def direction_text(self, direction: str | None = None) -> str:
         """方向的人话说明，气泡和状态栏共用（``auto`` 顺带说出目标语言）。"""
@@ -446,7 +446,7 @@ class Controller:
         return "自动（目标 %s）" % config.translation_target()
 
     def _tray_clicked(self, reason) -> None:
-        # 单击托盘 = 把主窗口叫回来；双击 = 直接开始截图（和 Snipaste 一致）
+        # 单击/双击托盘 = 把主窗口叫回来；中键 = 直接开始截图
         if reason in (QSystemTrayIcon.ActivationReason.Trigger,
                       QSystemTrayIcon.ActivationReason.DoubleClick):
             self._show_home()
@@ -459,7 +459,7 @@ class Controller:
         self.home.activateWindow()
 
     def show_tray_menu(self) -> None:
-        """重复启动时只弹托盘菜单，不亮主窗口（对齐 Snipaste 的 ``sp show-tray-menu``）。
+        """重复启动时只弹托盘菜单，不亮主窗口。
 
         用户主动点托盘图标仍然走 :meth:`_show_home` —— 那是明确的「我要看界面」，
         和「又双击了一次启动器」语义不同。
@@ -603,14 +603,14 @@ class Controller:
         if img.isNull():
             self.home.set_status("剪贴板里没有图片，先复制一张图片再翻译", ok=False)
             if self.tray is not None:
-                self.tray.showMessage("截图贴图", "剪贴板里没有图片，先复制一张图片再翻译")
+                self.tray.showMessage("浮帧 PinFrame", "剪贴板里没有图片，先复制一张图片再翻译")
             return
         svc = self._clipboard_service()
         ready, why = svc.available()
         if not ready:
             self.home.set_status("翻译不可用：%s" % str(why)[:60], ok=False)
             if self.tray is not None:
-                self.tray.showMessage("截图贴图", "翻译不可用：%s" % str(why)[:80])
+                self.tray.showMessage("浮帧 PinFrame", "翻译不可用：%s" % str(why)[:80])
             return
         started = svc.translate(img, (0, 0, img.width(), img.height()),
                                 target=self._translation_target())
@@ -639,14 +639,14 @@ class Controller:
             text = "翻译不可用：%s" % str(why)[:60]
             self.home.set_status(text, ok=False)
             if self.tray is not None:
-                self.tray.showMessage("截图贴图", text)
+                self.tray.showMessage("浮帧 PinFrame", text)
             return
         started = svc.translate(img, (0, 0, img.width(), img.height()),
                                 target=self._translation_target())
         if not started:
             self.home.set_status("上一次翻译还没结束，稍等一下", ok=False)
             if self.tray is not None:
-                self.tray.showMessage("截图贴图", "上一次翻译还没结束，稍等一下")
+                self.tray.showMessage("浮帧 PinFrame", "上一次翻译还没结束，稍等一下")
         else:
             self.home.set_status("正在翻译贴图…")
 
@@ -657,7 +657,7 @@ class Controller:
         text = "翻译失败：%s" % str(message)[:60]
         self.home.set_status(text, ok=False)
         if self.tray is not None:
-            self.tray.showMessage("截图贴图", text)
+            self.tray.showMessage("浮帧 PinFrame", text)
 
     # ---------------------------------------------------------- 关于
     def translate_available(self) -> tuple[bool, str]:
@@ -675,7 +675,7 @@ class Controller:
             pyside = "?"
         ready, why = self.translate_available()
         lines = [
-            "截图贴图 %s" % config.VERSION,
+            "浮帧 PinFrame %s" % config.VERSION,
             "",
             "Python %s" % sys.version.split()[0],
             "PySide6 %s" % pyside,
@@ -683,7 +683,7 @@ class Controller:
             "配置文件：%s" % config.config_path(),
             "开机自启：%s" % ("已启用" if self.is_autostart_enabled() else "未启用"),
         ]
-        QMessageBox.about(self.home, "关于 截图贴图", "\n".join(lines))
+        QMessageBox.about(self.home, "关于 浮帧 PinFrame", "\n".join(lines))
 
     # ---------------------------------------------------------- 截图
     def start_snip(self) -> None:
@@ -943,7 +943,7 @@ class Controller:
                "（先复制一张图片，或在画图里 Ctrl+A、Ctrl+C 再按 F3）")
         self.home.set_status(msg, ok=False)
         if getattr(self, "tray", None) is not None:
-            self.tray.showMessage("截图贴图", msg)
+            self.tray.showMessage("浮帧 PinFrame", msg)
         log.warning("贴图：剪贴板无图、历史为空，已放弃")
 
     # --------------------------------------------------------- 贴图建窗
@@ -1277,11 +1277,13 @@ class Controller:
                     win_w = max(1, int(round(logical_w * scale)))
                     win_h = max(1, int(round(logical_h * scale)))
                     pos = self._clamp_to_screen(pos, win_w, win_h)
+                    is_hidden = bool(rec.get("hidden"))
                     win = PinWindow(img, (logical_w, logical_h), pos,
                                     on_translate=self.translate_pin_image,
                                     on_hide=self._on_pin_hidden,
                                     pin_id=rec.get("pin_id"),
-                                    on_changed=self._pin_changed)
+                                    on_changed=self._pin_changed,
+                                    visible=not is_hidden)
                     # PinWindow 只按 base 尺寸建窗，缩放要自己补回来
                     win.scale = scale
                     win.resize(win_w, win_h)
@@ -1302,8 +1304,7 @@ class Controller:
                                                        win.width(), win.height()))
                     win._created_ts = float(rec.get("ts") or 0.0) or time.time()
                     win.destroyed.connect(lambda *_, w=win: self._forget(w))
-                    if rec.get("hidden"):
-                        win.hide()         # 隐藏过的贴图恢复后仍然躺在隐藏栈里
+                    if is_hidden:
                         self.hidden_pins.append(win)
                     else:
                         self.pins.append(win)
@@ -1354,7 +1355,7 @@ def run_screenshot(app: QApplication, controller: Controller, path: str, frames:
 
 # ---------------------------------------------------------------- 启动流程
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="截图贴图工具")
+    parser = argparse.ArgumentParser(description="浮帧 PinFrame — 桌面截屏、悬浮贴图与选区翻译工具")
     parser.add_argument("--screenshot", metavar="FILE", help="保存主窗口截图后退出")
     parser.add_argument("--frames", type=int, default=120, help=argparse.SUPPRESS)
     parser.add_argument("--snip", action="store_true", help="启动后立刻截图")
@@ -1379,7 +1380,7 @@ def show_startup_window(controller: Controller, *, minimized: bool,
     elif getattr(controller, "tray", None) is not None:
         # 只进托盘时给一次可见反馈，否则用户双击后会觉得「什么都没发生」
         controller.tray.showMessage(
-            "截图贴图",
+            "浮帧 PinFrame",
             "已在后台运行 · %s 截图 · %s 贴图"
             % (controller.snip_label, controller.pin_label),
         )
@@ -1387,7 +1388,7 @@ def show_startup_window(controller: Controller, *, minimized: bool,
         QTimer.singleShot(150, controller.start_snip)
 
 
-SINGLE_INSTANCE_KEY = "SnipasteClone-single-instance"
+SINGLE_INSTANCE_KEY = "PinFrame-single-instance"
 
 
 def acquire_single_instance(app: QApplication) -> tuple[bool, object]:
@@ -1443,7 +1444,7 @@ def acquire_single_instance(app: QApplication) -> tuple[bool, object]:
 
 
 #: 主日志系统自己失败时的留痕文件（pythonw / 打包版没有控制台，只能落文件）
-LOG_SETUP_ERROR_FILE = "snipaste-log-setup-error.txt"
+LOG_SETUP_ERROR_FILE = "pinframe-log-setup-error.txt"
 
 
 def _dump_log_setup_error(stage: str) -> str:
@@ -1464,7 +1465,7 @@ def _dump_log_setup_error(stage: str) -> str:
 
 
 def _log_dir_candidates() -> list[str]:
-    """日志目录候选：配置目录优先，失败时退到 ``LOCALAPPDATA\\SnipasteClone\\logs``。"""
+    """日志目录候选：配置目录优先，失败时退到 ``LOCALAPPDATA\\PinFrame\\logs``。"""
     out: list[str] = []
     try:
         out.append(os.path.join(config.config_dir(), "logs"))
@@ -1472,22 +1473,22 @@ def _log_dir_candidates() -> list[str]:
         _dump_log_setup_error("config.config_dir() 失败")
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
     if base:
-        fallback = os.path.join(base, "SnipasteClone", "logs")
+        fallback = os.path.join(base, "PinFrame", "logs")
         if fallback not in out:
             out.append(fallback)
     return out
 
 
 def setup_file_logging() -> None:
-    """pythonw 无控制台：把日志落到 ``%APPDATA%\\SnipasteClone\\logs\\app.log``。
+    """pythonw 无控制台：把日志落到 ``%APPDATA%\\PinFrame\\logs\\app.log``。
 
     没有这一步，热键回调抛的异常、静默早退全都不留痕，排查时只能靠猜。
     任何失败都不阻断启动；但每个失败都会追加进
-    ``%TEMP%\\snipaste-log-setup-error.txt``（带 traceback），配一个备用目录。
+    ``%TEMP%\\pinframe-log-setup-error.txt``（带 traceback），配一个备用目录。
     """
 
     def _hook(exc_type, exc, tb) -> None:
-        logging.getLogger("snipaste_clone").error(
+        logging.getLogger("pinframe").error(
             "未捕获异常", exc_info=(exc_type, exc, tb))
 
     sys.excepthook = _hook
@@ -1522,11 +1523,12 @@ def main(argv: list[str] | None = None) -> int:
 
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeMenuBar, False)
     app = QApplication(sys.argv[:1])
-    app.setApplicationName("截图贴图")
-    app.setApplicationDisplayName("截图贴图")
+    app.setApplicationName("浮帧 PinFrame")
+    app.setApplicationDisplayName("浮帧 PinFrame")
     app.setFont(T.ui_font())
     app.setQuitOnLastWindowClosed(False)
 
+    config.migrate_legacy_appdata()
     setup_file_logging()
 
     is_first, _server = acquire_single_instance(app)

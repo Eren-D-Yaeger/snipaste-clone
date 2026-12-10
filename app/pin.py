@@ -17,7 +17,8 @@ ZOOM_STEP = 1.1
 
 class PinWindow(QWidget):
     def __init__(self, image: QImage, logical_size, top_left: QPoint | None = None,
-                 on_translate=None, on_hide=None, pin_id=None, on_changed=None):
+                 on_translate=None, on_hide=None, pin_id=None, on_changed=None,
+                 visible: bool = True):
         super().__init__(None, Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.Tool
@@ -50,9 +51,10 @@ class PinWindow(QWidget):
             top_left = QPoint(120, 120)
         self.move(top_left)
         self.setToolTip("拖动移动 · 滚轮缩放 · 双击隐藏（托盘菜单可恢复）")
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        if visible:
+            self.show()
+            self.raise_()
+            self.activateWindow()
 
     # ------------------------------------------------------------------
     def _notify_changed(self) -> None:

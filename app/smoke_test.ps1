@@ -1,16 +1,19 @@
-﻿# SnipasteClone 打包产物冒烟测试
+﻿# PinFrame 打包产物冒烟测试
 #   1) --minimized  : 进程存活 / 无主窗口 / 不崩溃
 #   2) --screenshot : 能渲染主窗口并存出 PNG（证明 Qt 打包完整）
 #   3) 清理测试进程
 param(
-    [string]$Dist = "D:\Projects\snipaste-clone\app\dist\SnipasteClone",
-    [string]$ShotDir = "D:\Projects\snipaste-clone\app\tmp",
+    [string]$Dist = "",
+    [string]$ShotDir = "",
     [int]$AliveSeconds = 6
 )
 
 $ErrorActionPreference = "Stop"
-$PY = "<USER_HOME>\AppData\Local\Programs\Python\Python312\python.exe"
-$exe = Join-Path $Dist "SnipasteClone.exe"
+if ([string]::IsNullOrWhiteSpace($Dist)) { $Dist = Join-Path $PSScriptRoot "dist\PinFrame" }
+if ([string]::IsNullOrWhiteSpace($ShotDir)) { $ShotDir = Join-Path $PSScriptRoot "tmp" }
+$PY = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
+if (-not (Test-Path $PY)) { $PY = "python" }
+$exe = Join-Path $Dist "PinFrame.exe"
 $fail = 0
 
 function Line($t) { Write-Host $t }
@@ -18,6 +21,8 @@ function Line($t) { Write-Host $t }
 Line "== target exe : $exe"
 if (-not (Test-Path $exe)) { Line "FAIL: exe not found"; exit 1 }
 Line ("== exe size   : {0:N1} MB" -f ((Get-Item $exe).Length / 1MB))
+
+if (-not (Test-Path $ShotDir)) { New-Item -ItemType Directory -Path $ShotDir -Force | Out-Null }
 
 function Start-App($arguments) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -43,7 +48,7 @@ Line ("alive after ${AliveSeconds}s : $alive")
 Line ("exit code          : $exitCode")
 Line ("MainWindowHandle   : $hwnd")
 Line ("MainWindowTitle    : '$title'")
-Line ("process count      : " + @(Get-Process -Name SnipasteClone -ErrorAction SilentlyContinue).Count)
+Line ("process count      : " + @(Get-Process -Name PinFrame -ErrorAction SilentlyContinue).Count)
 
 if (-not $alive) { Line "FAIL: process died / crashed"; $fail = 1 }
 elseif ($hwnd -ne 0) { Line "FAIL: a main window is visible (should be tray only)"; $fail = 1 }
@@ -52,7 +57,7 @@ else { Line "PASS: alive, no visible main window" }
 # 关掉这一轮
 if ($alive) { $p.Kill(); $p.WaitForExit(5000) | Out-Null }
 Start-Sleep -Milliseconds 800
-Get-Process -Name SnipasteClone -ErrorAction SilentlyContinue |
+Get-Process -Name PinFrame -ErrorAction SilentlyContinue |
     ForEach-Object { $_.Kill() }
 Start-Sleep -Milliseconds 500
 
@@ -85,10 +90,10 @@ if (Test-Path $out) {
 # ------------------------------------------------------------------- 3) cleanup
 Line ""
 Line "---- TEST 3: cleanup ----"
-Get-Process -Name SnipasteClone -ErrorAction SilentlyContinue |
+Get-Process -Name PinFrame -ErrorAction SilentlyContinue |
     ForEach-Object { $_.Kill() }
 Start-Sleep -Milliseconds 800
-$left = @(Get-Process -Name SnipasteClone -ErrorAction SilentlyContinue).Count
+$left = @(Get-Process -Name PinFrame -ErrorAction SilentlyContinue).Count
 Line ("remaining processes : $left")
 if ($left -gt 0) { Line "FAIL: leftover processes"; $fail = 1 } else { Line "PASS: no leftover process" }
 

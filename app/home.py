@@ -47,7 +47,7 @@ DEFAULT_SETTINGS_PAGE = "常规"
 class HeroCard(QWidget):
     """「按 F1 截取屏幕上的任意区域」那块卡片。
 
-    浅色主题下是**纯白卡片 + 1px 灰边**（参照 Snipaste 首选项），深色主题仍是
+    浅色主题下是**纯白卡片 + 1px 灰边**，深色主题仍是
     原来的蓝灰渐变，两端色同色即为纯色填充 —— 一份代码两套观感。
     """
 
@@ -96,10 +96,10 @@ class CapturePanel(QWidget):
 
         titles = QVBoxLayout()
         titles.setSpacing(2)
-        title = QLabel("截图贴图", self)
+        title = QLabel("浮帧 PinFrame", self)
         title.setFont(T.ui_font(T.BASE_FONT_PX + 7, True))
         title.setStyleSheet("color: %s; background: transparent;" % T.hex_color("TEXT"))
-        sub = QLabel("截屏 · 标注 · 贴到屏幕上", self)
+        sub = QLabel("截屏 · 标注 · 悬浮贴图 · 选区翻译", self)
         sub.setFont(T.ui_font(T.BASE_FONT_PX - 2))
         sub.setStyleSheet("color: %s;" % T.hex_color("MUTED"))
         titles.addWidget(title)
@@ -254,9 +254,9 @@ class HomeWindow(QMainWindow):
         # 都是 apply_configured_theme() 生成的，控件一旦建好就固化在旧值上。
         T.apply_configured_theme()
         self.setObjectName("homeWindow")
-        self.setWindowTitle("截图贴图")
+        self.setWindowTitle("浮帧 PinFrame")
         self.setStyleSheet(T.inline_stylesheet())
-        # 默认 687×535（照 Snipaste 首选项的窗口大小）；最小 640×500 —— 页面里还有
+        # 默认 687×535；最小 640×500 —— 页面里还有
         # QScrollArea 兜底，窗口再矮也不会挤压控件。
         self.resize(687, 535)
         self.setMinimumSize(640, 500)
